@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3890e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sprint">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<title>Sprint Start Trainer</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0 auto; background: #fff; color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+    max-width: 520px; height: 100dvh;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- Header: reps counter + Reset, centered ---------- */
+  header {
+    display: flex; align-items: center; justify-content: space-evenly;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 6px;
+    flex: 0 0 auto;
+  }
+  header button.step-btn {
+    background: none; border: none; padding: 0; margin: 0;
+    font-family: inherit; font-size: 57px; font-weight: 400; line-height: 1;
+    color: #111; cursor: pointer; flex: 0 0 auto;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  header button.step-btn#plusBtn { margin-right: -10px; }
+  header button.step-btn#minusBtn { margin-left: -10px; }
+  }
+  .reps {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: #6a9a5e; display: flex; align-items: center; justify-content: center;
+    flex: 0 0 auto;
+  }
+  .reps > span {
+    width: 54%; height: 54%; border-radius: 50%; background: #f2f6f2;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 400; color: #111;
+  }
+  .reps.pop > span { animation: pop .45s ease; }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  #resetBtn {
+    background: #3890e0; color: #fff; border: none; border-radius: 14px;
+    font-size: 22px; padding: 12px 36px; cursor: pointer; touch-action: manipulation;
+  }
+  #resetBtn:active { background: #2b77bd; }
+
+  /* ---------- Track ---------- */
+  #track { position: relative; flex: 1 1 auto; touch-action: none; overflow: hidden; }
+
+  #connSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+  .dial {
+    position: absolute; border-radius: 50%; z-index: 2; cursor: grab;
+    touch-action: none;
+  }
+  .dial::before {           /* enlarged touch area for the finger */
+    content: ""; position: absolute; inset: -14px; border-radius: 50%;
+  }
+  .dial::after {
+    content: ""; position: absolute; inset: 24%; border-radius: 50%; background: #f2f6f2;
+  }
+  .dial.green { background: #6a9a5e; }
+  .dial.blue  { background: #38689e; }
+  .dial.disc  { background: #cf6f4e; cursor: default; }
+  .dial.disc::after { display: none; }
+  .dial.active { box-shadow: 0 0 0 6px rgba(56,144,224,.30), 0 0 24px rgba(56,144,224,.55); }
+
+  .spr {
+    position: absolute; z-index: 3; pointer-events: none;
+    transition: filter .2s ease;
+  }
+  .spr.active { filter: brightness(1.15) drop-shadow(0 0 10px rgba(56,144,224,.85)); }
+
+  /* ---------- Brackets ---------- */
+  .bh { position: absolute; height: 2px; background: #111; z-index: 1; pointer-events: none; }
+  .bv { position: absolute; width: 2px;  background: #111; z-index: 1; pointer-events: none; }
+  .blab {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 20px; background: #fff; padding: 2px 4px; white-space: nowrap; z-index: 2;
+    pointer-events: none;
+  }
+  .blab.max { color: #e53935; }
+
+  /* ---------- Footer ---------- */
+  footer { flex: 0 0 auto; position: relative; padding: 2px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .gv-label { font-size: 20px; font-weight: 400; margin: 0 0 14px 0; text-align: center; }
+  .var-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  #varVal {
+    flex: 0 0 auto; width: 48px; text-align: right;
+    color: #111; font-size: 20px; font-weight: 400; white-space: nowrap;
+  }
+  #variance {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 3px;
+    background: linear-gradient(to right, #3890e0 var(--vp, 40%), #d9d9d9 var(--vp, 40%));
+    outline: none; margin: 0; touch-action: manipulation; display: block;
+  }
+  #variance::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); cursor: pointer;
+  }
+  #variance::-moz-range-thumb {
+    width: 24px; height: 24px; border-radius: 50%; border: none;
+    background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); cursor: pointer;
+  }
+  #startBtn {
+    width: 100%; background: #3890e0; color: #fff; border: none; border-radius: 14px;
+    font-size: 28px; padding: 12px 0; cursor: pointer; touch-action: manipulation;
+  }
+  #startBtn:active { background: #2b77bd; }
+  #startBtn.running { background: #cf6f4e; }
+
+  #flash {
+    position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+    transition: opacity .4s ease; z-index: 50;
+  }
+  #flash.on { opacity: .9; transition: opacity .04s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <button id="plusBtn" class="step-btn" type="button" aria-label="Augmenter le compteur">+</button>
+  <div class="reps" id="repsBox"><span id="repCount">0</span></div>
+  <button id="minusBtn" class="step-btn" type="button" aria-label="Diminuer le compteur">&minus;</button>
+  <button id="resetBtn" type="button">Reset</button>
+</header>
+
+<main id="track">
+  <svg id="connSvg">
+    <defs>
+      <linearGradient id="gradGB" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+        <stop offset="0"   stop-color="#6a9a5e" stop-opacity=".82"/>
+        <stop offset=".72" stop-color="#3d8dd4" stop-opacity=".82"/>
+        <stop offset="1"   stop-color="#3890e0" stop-opacity=".88"/>
+      </linearGradient>
+      <linearGradient id="gradBD" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+        <stop offset="0"   stop-color="#3890e0" stop-opacity=".88"/>
+        <stop offset=".28" stop-color="#3d8dd4" stop-opacity=".82"/>
+        <stop offset="1"   stop-color="#f87429" stop-opacity=".80"/>
+      </linearGradient>
+    </defs>
+    <path id="connGB" fill="url(#gradGB)"/>
+    <path id="connBD" fill="url(#gradBD)"/>
+  </svg>
+  <div class="bh" id="bhG1"></div>
+  <div class="bh" id="bhG2"></div>
+  <div class="bh" id="bhB1"></div>
+  <div class="bh" id="bhB2"></div>
+  <div class="bv" id="bvG"></div>
+  <div class="bv" id="bvB"></div>
+  <div class="blab" id="labG">1.5s</div>
+  <div class="blab" id="labB">4.0s</div>
+  <div class="dial green" id="dialG" title="Temps Set - Pistolet"></div>
+  <div class="dial blue"  id="dialB" title="Temps On your marks - Set"></div>
+  <div class="dial disc"  id="discD" title="Depart de la sequence"></div>
+  <img class="spr" id="spr1" alt="" src="sprinter_step_1.png">
+  <img class="spr" id="spr2" alt="" src="sprinter_step_2.png">
+  <img class="spr" id="spr3" alt="" src="sprinter_step_3.png">
+</main>
+
+<footer>
+  <p class="gv-label">Gun variance</p>
+  <div class="var-row">
+    <input type="range" id="variance" min="0" max="30" step="1" value="8" aria-label="Gun variance">
+    <div id="varVal">8%</div>
+  </div>
+  <button id="startBtn" type="button">Start</button>
+</footer>
+
+<div id="flash"></div>
+
+<script>
+'use strict';
+
+/* ================= State & constants ================= */
+const GREEN_MIN = 0.5, GREEN_MAX = 2.5;   // Time between "Set" and the gun shot (s)
+const BLUE_MIN  = 1.0, BLUE_MAX  = 20.0;  // Time between "On your marks" and "Set" (s)
+const STORE_KEY = 'sprintTrainer.v1';
+
+const S = { green: 1.5, blue: 4.0, variance: 8, reps: 0 };
+function round1(v) { return Math.round(v * 10) / 10; }
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} }
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+  Object.assign(S, saved);
+} catch (e) {}
+S.green = clamp(round1(S.green), GREEN_MIN, GREEN_MAX);
+S.blue  = clamp(round1(S.blue),  BLUE_MIN,  BLUE_MAX);
+S.variance = clamp(Math.round(S.variance), 0, 30);
+
+/* ================= Elements ================= */
+const $ = (id) => document.getElementById(id);
+const track = $('track'), dialG = $('dialG'), dialB = $('dialB'), discD = $('discD');
+const connGB = $('connGB'), connBD = $('connBD'), connSvg = $('connSvg');
+const gradGB = $('gradGB'), gradBD = $('gradBD');
+const bhG1 = $('bhG1'), bhG2 = $('bhG2'), bhB1 = $('bhB1'), bhB2 = $('bhB2');
+const bvG = $('bvG'), bvB = $('bvB'), labG = $('labG'), labB = $('labB');
+const spr1 = $('spr1'), spr2 = $('spr2'), spr3 = $('spr3');
+const repCount = $('repCount'), repsBox = $('repsBox');
+const resetBtn = $('resetBtn'), startBtn = $('startBtn');
+const plusBtn = $('plusBtn'), minusBtn = $('minusBtn');
+const varianceEl = $('variance'), varVal = $('varVal'), flash = $('flash');
+
+/* ================= Geometry =================
+   Absolute positions driven by the timers:
+   - orange disc is FIXED at the bottom;
+   - blue-to-orange distance = f(S.blue): from sprinter overlap (1s) to 60% of screen (20s);
+   - green-to-blue distance = g(S.green): from sprinter overlap (0.5s) to max space (2.5s). */
+let dialD = 70;
+let RANGE = { minBlue: 100, maxBlue: 300, minGreen: 100, maxGreen: 200 };
+
+/* Desired mid-width of the connector band (half-width at center):
+   the longer the segment, the tighter the pinch. */
+function waistMid(gapH) {
+  return dialD * (0.56 - 0.16 * Math.min(1, gapH / (3 * dialD)));
+}
+
+/* Concave-edged band: endpoints at 0.49*d (STRICTLY inside the discs, never
+   overflowing), control points solved so the mid-width equals waistMid. */
+function connectorPath(yT, yB, cx, d) {
+  const wE = 0.49 * d;
+  const wM = (4 * waistMid(yB - yT) - wE) / 3;
+  const h = yB - yT;
+  return 'M ' + (cx - wE) + ' ' + yT
+       + ' C ' + (cx - wM) + ' ' + (yT + 0.35 * h) + ', ' + (cx - wM) + ' ' + (yT + 0.65 * h) + ', ' + (cx - wE) + ' ' + yB
+       + ' L ' + (cx + wE) + ' ' + yB
+       + ' C ' + (cx + wM) + ' ' + (yT + 0.65 * h) + ', ' + (cx + wM) + ' ' + (yT + 0.35 * h) + ', ' + (cx + wE) + ' ' + yT + ' Z';
+}
+
+function layout() {
+  const W = track.clientWidth, H = track.clientHeight;
+  if (!W || !H) return;
+
+  const d = clamp(W * 0.178, 54, 82);
+  dialD = d;
+  const cx = W * 0.5;
+  const GAP = clamp(0.12 * Math.min(H * 0.175, d * 2.3), 9, 22);  // vertical gap between sprinters
+
+  // --- Per-pose size: manual zoom factor to equalize perceived body mass ---
+  const sprH = Math.min(H * 0.172, d * 2.3);
+  const SPRZ = { s1: 1.25, s2: 1.0, s3: 1.0 };
+  const dimsOf = (el, z) => {
+    const nw = el.naturalWidth || 2, nh = el.naturalHeight || 1;
+    let h = sprH * z, w = h * nw / nh;
+    const maxW = cx - d / 2 - Math.max(2, W * 0.015) - 2;   // never overlaps the discs
+    if (w > maxW) { w = maxW; h = w * nh / nw; }
+    return { w, h };
+  };
+  const d1 = dimsOf(spr1, SPRZ.s1), d2 = dimsOf(spr2, SPRZ.s2), d3 = dimsOf(spr3, SPRZ.s3);
+
+  // --- Absolute vertical positions ---
+  const discY = H - 6 - d / 2;                                    // orange disc: fixed
+  RANGE.minBlue = (d3.h + d2.h) / 2 + GAP;                        // sprinters 3 and 2 just touch
+  RANGE.maxBlue = 0.60 * H;                                       // 20s maps to 60% of screen height
+  const distBlue = RANGE.minBlue + (S.blue - BLUE_MIN) / (BLUE_MAX - BLUE_MIN)
+                   * (RANGE.maxBlue - RANGE.minBlue);
+  const blueY = discY - distBlue;
+
+  const topLimit = Math.max(d1.h / 2, d / 2) + 10;                // neither sprinter nor green disc clipped
+  RANGE.minGreen = (d2.h + d1.h) / 2 + GAP;                       // sprinters 2 and 1 just touch
+  RANGE.maxGreen = Math.max(RANGE.minGreen, blueY - topLimit);
+  const distGreen = RANGE.minGreen + (S.green - GREEN_MIN) / (GREEN_MAX - GREEN_MIN)
+                    * (RANGE.maxGreen - RANGE.minGreen);
+  const greenY = blueY - distGreen;
+
+  // --- Connector bands (SVG) ---
+  connSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  connGB.setAttribute('d', connectorPath(greenY, blueY, cx, d));
+  connBD.setAttribute('d', connectorPath(blueY, discY, cx, d));
+  gradGB.setAttribute('y1', greenY); gradGB.setAttribute('y2', blueY);
+  gradBD.setAttribute('y1', blueY);  gradBD.setAttribute('y2', discY);
+
+  // --- Discs ---
+  const pos = (el, y) => { el.style.width = d + 'px'; el.style.height = d + 'px';
+                           el.style.left = (cx - d / 2) + 'px'; el.style.top = (y - d / 2) + 'px'; };
+  pos(dialG, greenY); pos(dialB, blueY); pos(discD, discY);
+
+  // --- Sprinters, vertically centered on their disc ---
+  const spos = (el, y, dm) => {
+    el.style.width = dm.w + 'px'; el.style.height = dm.h + 'px';
+    el.style.left = Math.max(2, W * 0.015) + 'px';
+    el.style.top = (y - dm.h / 2) + 'px';
+  };
+  spos(spr1, greenY, d1); spos(spr2, blueY, d2); spos(spr3, discY, d3);
+
+  // --- Brackets: two thin lines by the blue disc, labels centered on the vertical ---
+  const bx = Math.min(W - 18, cx + d / 2 + (W - cx - d / 2) * 0.55);
+  const lx = cx + d / 2 + 3;
+  const rl = Math.round(lx), rb = Math.round(bx);        // integer positions + 1px overlap:
+  const hline = (el, y) => { const ry = Math.round(y);    // crisp 90-deg corner, no aliasing
+                             el.style.left = rl + 'px'; el.style.width = Math.max(0, rb - rl + 1) + 'px';
+                             el.style.top = (ry - 1) + 'px'; el.style.display = 'block'; };
+  const vline = (el, y1, y2) => { el.style.left = (rb - 1) + 'px'; el.style.top = Math.round(y1) + 'px';
+                                  el.style.height = Math.max(0, Math.round(y2) - Math.round(y1) + 1) + 'px'; };
+  hline(bhG1, greenY); hline(bhG2, blueY - 3);
+  hline(bhB1, blueY + 3); hline(bhB2, discY);
+  vline(bvG, greenY, blueY - 3);
+  vline(bvB, blueY + 3, discY);
+  labG.textContent = S.green.toFixed(1) + 's';
+  labB.textContent = S.blue.toFixed(1) + 's';
+  labG.style.left = bx + 'px'; labG.style.top = ((greenY + blueY) / 2) + 'px';
+  labB.style.left = bx + 'px'; labB.style.top = ((blueY + discY) / 2) + 'px';
+  labG.classList.toggle('max', S.green >= GREEN_MAX);
+  labB.classList.toggle('max', S.blue >= BLUE_MAX);
+}
+
+/* ================= Touch dragging =================
+   Listeners on document (finger may leave the disc), linear mapping,
+   single pointer id: responsive drag that never gets stuck. */
+function makeDraggable(el, kind) {
+  let pid = null, startY = 0, startV = 0;
+  const onMove = (e) => {
+    if (e.pointerId !== pid) return;
+    const dy = e.clientY - startY;
+    const min = (kind === 'green') ? RANGE.minGreen : RANGE.minBlue;
+    const max = (kind === 'green') ? RANGE.maxGreen : RANGE.maxBlue;
+    const vmin = (kind === 'green') ? GREEN_MIN : BLUE_MIN;
+    const vmax = (kind === 'green') ? GREEN_MAX : BLUE_MAX;
+    const pps = (max - min) / (vmax - vmin);          // pixels per second
+    S[kind] = clamp(round1(startV - dy / pps), vmin, vmax);
+    layout();
+    e.preventDefault();
+  };
+  const onUp = (e) => {
+    if (pid === null) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== pid) return;
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onUp);
+    pid = null;
+    save();
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (running || pid !== null) return;
+    pid = e.pointerId; startY = e.clientY; startV = S[kind];
+    document.addEventListener('pointermove', onMove, { passive: false });
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
+    e.preventDefault();
+  });
+}
+makeDraggable(dialG, 'green');
+makeDraggable(dialB, 'blue');
+
+/* ================= Audio & voices =================
+   initAudio runs SYNCHRONOUSLY from the user tap: awaiting before the first
+   user interaction muted the voices on first launch. */
+let audioCtx = null, gunBuffer = null, voiceEn = null;
+let marksMp3 = null, setMp3 = null;
+
+function initAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
+}
+
+function loadGunBuffer() {
+  if (gunBuffer || !audioCtx) return;
+  fetch('gunshot.mp3')
+    .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+    .then(b => audioCtx.decodeAudioData(b))
+    .then(b => { gunBuffer = b; })
+    .catch(() => {});
+}
+
+function initVoices() {
+  if (!window.speechSynthesis) return;
+  const pick = () => {
+    const vs = speechSynthesis.getVoices();
+    voiceEn = vs.find(v => /en[-_]GB/i.test(v.lang)) ||
+              vs.find(v => /^en/i.test(v.lang)) || null;
+  };
+  pick();
+  speechSynthesis.onvoiceschanged = pick;
+}
+
+function detectVoiceMp3() {
+  [['on_your_marks.mp3', 'm'], ['set.mp3', 's']].forEach(function (pair) {
+    fetch(pair[0], { method: 'HEAD' }).then(function (r) {
+      if (!r.ok) return;
+      if (pair[1] === 'm') marksMp3 = new Audio(pair[0]); else setMp3 = new Audio(pair[0]);
+    }).catch(function () {});
+  });
+}
+
+function playGun() {
+  initAudio();
+  if (gunBuffer && audioCtx && audioCtx.state === 'running') {
+    try {
+      const src = audioCtx.createBufferSource();
+      src.buffer = gunBuffer;
+      src.connect(audioCtx.destination);
+      src.start();
+      return;
+    } catch (e) {}
+  }
+  // deterministic fallback: a fresh <audio> element per shot (no latent state)
+  try { const a = new Audio('gunshot.mp3'); a.volume = 1; a.play().catch(function () {}); } catch (e) {}
+}
+
+function speak(text) {
+  return new Promise(function (resolve) {
+    let done = false;
+    const fin = () => { if (!done) { done = true; resolve(); } };
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-GB'; u.rate = 0.95;
+      if (voiceEn) u.voice = voiceEn;
+      u.onend = fin; u.onerror = fin;
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+      setTimeout(fin, 5000);
+    } catch (e) { fin(); }
+  });
+}
+
+function sayMarks() {
+  if (marksMp3) { marksMp3.currentTime = 0; marksMp3.play().catch(() => speak('On your marks')); }
+  else speak('On your marks');
+}
+function saySet() {
+  if (setMp3) { setMp3.currentTime = 0; setMp3.play().catch(() => speak('Set')); }
+  else speak('Set');
+}
+
+/* ================= Sequence ================= */
+let running = false, timers = [];
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+function setActive(phase) {
+  [dialG, dialB, discD, spr1, spr2, spr3].forEach(el => el.classList.remove('active'));
+  if (phase === 'marks') { discD.classList.add('active'); spr3.classList.add('active'); }
+  if (phase === 'set')   { dialB.classList.add('active'); spr2.classList.add('active'); }
+  if (phase === 'gun')   { dialG.classList.add('active'); spr1.classList.add('active'); }
+}
+
+/* Variance: uniform over [g*(1-v), g*(1+v)] (random +/- symmetry) */
+function computeGunDelay() {
+  let g = S.green;
+  if (S.variance > 0) {
+    const f = Math.random() * (S.variance / 100);
+    g += (Math.random() < 0.5 ? -1 : 1) * g * f;
+    g = Math.max(0.1, g);
+  }
+  return g;
+}
+
+function startSequence() {
+  if (running) { stopSequence(); return; }
+  running = true;
+  startBtn.textContent = 'Stop';
+  startBtn.classList.add('running');
+  initAudio(); loadGunBuffer();
+
+  const gunDelay = computeGunDelay();
+  setActive('marks');
+  sayMarks();
+  timers.push(setTimeout(() => { setActive('set'); saySet(); }, S.blue * 1000));
+  timers.push(setTimeout(() => {
+    setActive('gun'); playGun();
+    flash.classList.add('on');
+    setTimeout(() => flash.classList.remove('on'), 90);
+  }, (S.blue + gunDelay) * 1000));
+  timers.push(setTimeout(finishSequence, (S.blue + gunDelay) * 1000 + 900));
+}
+
+function finishSequence() {
+  clearTimers();
+  running = false;
+  setActive(null);
+  startBtn.textContent = 'Start';
+  startBtn.classList.remove('running');
+  S.reps += 1;
+  repCount.textContent = S.reps;
+  repsBox.classList.remove('pop'); void repsBox.offsetWidth; repsBox.classList.add('pop');
+  save();
+}
+
+function stopSequence() {
+  clearTimers();
+  running = false;
+  setActive(null);
+  startBtn.textContent = 'Start';
+  startBtn.classList.remove('running');
+}
+
+/* ================= Controls ================= */
+resetBtn.addEventListener('click', () => {
+  S.reps = 0; repCount.textContent = '0'; save();
+  if (running) stopSequence();
+});
+startBtn.addEventListener('click', startSequence);
+
+/* +/- : ajustement manuel du compteur de réps */
+plusBtn.addEventListener('click', () => {
+  S.reps += 1; repCount.textContent = S.reps; save();
+});
+minusBtn.addEventListener('click', () => {
+  S.reps = Math.max(0, S.reps - 1); repCount.textContent = S.reps; save();
+});
+
+function syncSliderFill() {
+  const VARMAX = 30;
+  varianceEl.style.setProperty('--vp', (S.variance / VARMAX * 100) + '%');
+  varVal.textContent = S.variance + '%';
+  varVal.style.color = (S.variance >= VARMAX) ? '#e02020' : '#111';
+}
+varianceEl.addEventListener('input', () => {
+  S.variance = parseInt(varianceEl.value, 10) || 0;
+  syncSliderFill(); save();
+});
+
+/* ================= Bootstrap ================= */
+repCount.textContent = S.reps;
+varianceEl.value = S.variance;
+window.addEventListener('resize', () => { layout(); syncSliderFill(); });
+window.addEventListener('orientationchange', () => setTimeout(() => { layout(); syncSliderFill(); }, 250));
+[spr1, spr2, spr3].forEach(el => el.addEventListener('load', layout));
+document.addEventListener('DOMContentLoaded', () => { layout(); syncSliderFill(); });
+layout();
+syncSliderFill();
+setTimeout(layout, 300);
+initVoices();
+detectVoiceMp3();
+
+/* ================= Wake Lock: empêcher le verrouillage de l'écran =================
+   La demande n'est faite que si la page est visible (exigence de l'API).
+   iOS/Android peuvent libérer le verrou (arrière-plan, batterie faible),
+   d'où la réacquisition sur visibilitychange. */
+let wakeLock = null;
+
+async function garderEcranAllume() {
+  if (!('wakeLock' in navigator)) return;
+  if (document.visibilityState !== 'visible') return;
+  if (wakeLock && !wakeLock.released) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (err) {
+    wakeLock = null;
+    // Batterie faible ou refus système : on retentera au prochain retour au premier plan.
+  }
+}
+
+function libererEcran() {
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') garderEcranAllume();
+});
+garderEcranAllume();
+window.addEventListener('pagehide', libererEcran);
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
