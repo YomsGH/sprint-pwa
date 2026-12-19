@@ -16,13 +16,44 @@
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; }
+  html { touch-action: manipulation; }
   body {
-    margin: 0 auto; background: #fff; color: #111;
+    margin: 0; background: #fff; color: #111;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    display: flex; flex-direction: column; overflow: hidden;
-    max-width: 520px; height: 100dvh;
+    overflow: hidden; height: 100%;
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
+  /* ---------- Pager (2 pages) ---------- */
+  #pager {
+    display: flex; width: 100%; height: 100dvh;
+    overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scroll-snap-stop: always;
+    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; touch-action: pan-x;
+  }
+  #pager::-webkit-scrollbar { display: none; }
+  .page {
+    flex: 0 0 100%; width: 100%; height: 100%; min-width: 0;
+    display: flex; justify-content: center;
+    scroll-snap-align: start; scroll-snap-stop: always;
+  }
+  .page-inner {
+    width: 100%; max-width: 520px; height: 100%;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  /* ---------- Pagination dots ---------- */
+  #dots {
+    position: fixed; left: 0; right: 0;
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    display: flex; justify-content: center; gap: 9px; z-index: 60;
+    pointer-events: none;
+  }
+  #dots button {
+    pointer-events: auto; width: 8px; height: 8px; padding: 0;
+    border: none; border-radius: 50%; background: #d9d9d9;
+    cursor: pointer; touch-action: manipulation;
+  }
+  #dots button.active { background: #3890e0; }
 
   /* ---------- Header: reps counter + Reset, centered ---------- */
   header {
@@ -37,8 +68,8 @@
     touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     transform: translateY(-3.5px);   /* recentrage optique des glyphes + et - */
   }
-  header button.step-btn#plusBtn { margin-right: -16px; }
-  header button.step-btn#minusBtn { margin-left: -16px; }
+  header button.step-btn#plusBtn, header button.step-btn#g-plusBtn { margin-right: -16px; }
+  header button.step-btn#minusBtn, header button.step-btn#g-minusBtn { margin-left: -16px; }
   .reps {
     width: 58px; height: 58px; border-radius: 50%;
     background: #6a9a5e; display: flex; align-items: center; justify-content: center;
@@ -51,16 +82,16 @@
   }
   .reps.pop > span { animation: pop .45s ease; }
   @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
-  #resetBtn {
+  #resetBtn, #g-resetBtn {
     background: #3890e0; color: #fff; border: none; border-radius: 14px;
     font-size: 22px; padding: 12px 36px; cursor: pointer; touch-action: manipulation;
   }
-  #resetBtn:active { background: #2b77bd; }
+  #resetBtn:active, #g-resetBtn:active { background: #2b77bd; }
 
   /* ---------- Track ---------- */
-  #track { position: relative; flex: 1 1 auto; touch-action: none; overflow: hidden; }
+  #track, #g-track { position: relative; flex: 1 1 auto; touch-action: pan-x; overflow: hidden; }
 
-  #connSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  #connSvg, #g-connSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 
   .dial {
     position: absolute; border-radius: 50%; z-index: 2; cursor: grab;
@@ -95,32 +126,32 @@
   .blab.max { color: #e53935; }
 
   /* ---------- Footer ---------- */
-  footer { flex: 0 0 auto; position: relative; padding: 2px 16px calc(12px + env(safe-area-inset-bottom)); }
+  footer { flex: 0 0 auto; position: relative; padding: 2px 16px calc(26px + env(safe-area-inset-bottom)); }
   .gv-label { font-size: 20px; font-weight: 400; margin: 0 0 14px 0; text-align: center; }
   .var-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  #varVal {
+  #varVal, #g-varVal {
     flex: 0 0 auto; width: 48px; text-align: right;
     color: #111; font-size: 20px; font-weight: 400; white-space: nowrap;
   }
-  #variance {
+  #variance, #g-variance {
     -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 3px;
     background: linear-gradient(to right, #3890e0 var(--vp, 40%), #d9d9d9 var(--vp, 40%));
     outline: none; margin: 0; touch-action: manipulation; display: block;
   }
-  #variance::-webkit-slider-thumb {
+  #variance::-webkit-slider-thumb, #g-variance::-webkit-slider-thumb {
     -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%;
     background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); cursor: pointer;
   }
-  #variance::-moz-range-thumb {
+  #variance::-moz-range-thumb, #g-variance::-moz-range-thumb {
     width: 24px; height: 24px; border-radius: 50%; border: none;
     background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); cursor: pointer;
   }
-  #startBtn {
+  #startBtn, #g-startBtn {
     width: 100%; background: #3890e0; color: #fff; border: none; border-radius: 14px;
     font-size: 28px; padding: 12px 0; cursor: pointer; touch-action: manipulation;
   }
-  #startBtn:active { background: #2b77bd; }
-  #startBtn.running { background: #cf6f4e; }
+  #startBtn:active, #g-startBtn:active { background: #2b77bd; }
+  #startBtn.running, #g-startBtn.running { background: #cf6f4e; }
 
   #flash {
     position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none;
@@ -130,6 +161,12 @@
 </style>
 </head>
 <body>
+
+<div id="pager">
+
+<!-- ================= PAGE 1 : séquence complète ================= -->
+<section class="page" id="page1">
+<div class="page-inner">
 
 <header>
   <button id="plusBtn" class="step-btn" type="button" aria-label="Augmenter le compteur">+</button>
@@ -179,6 +216,58 @@
   </div>
   <button id="startBtn" type="button">Start</button>
 </footer>
+
+</div>
+</section>
+
+<!-- ================= PAGE 2 : gun shot seul (salle de sport) ================= -->
+<section class="page" id="page2">
+<div class="page-inner">
+
+<header>
+  <button id="g-plusBtn" class="step-btn" type="button" aria-label="Augmenter le compteur">+</button>
+  <div class="reps" id="g-repsBox"><span id="g-repCount">0</span></div>
+  <button id="g-minusBtn" class="step-btn" type="button" aria-label="Diminuer le compteur">&minus;</button>
+  <button id="g-resetBtn" type="button">Reset</button>
+</header>
+
+<main id="g-track">
+  <svg id="g-connSvg">
+    <defs>
+      <linearGradient id="g-gradBD" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100">
+        <stop offset="0"   stop-color="#3890e0" stop-opacity=".88"/>
+        <stop offset=".28" stop-color="#3d8dd4" stop-opacity=".82"/>
+        <stop offset="1"   stop-color="#f87429" stop-opacity=".80"/>
+      </linearGradient>
+    </defs>
+    <path id="g-connBD" fill="url(#g-gradBD)"/>
+  </svg>
+  <div class="bh" id="g-bhB1"></div>
+  <div class="bh" id="g-bhB2"></div>
+  <div class="bv" id="g-bvB"></div>
+  <div class="blab" id="g-labB">4.0s</div>
+  <div class="dial blue"  id="g-dialB" title="Temps entre deux gun shots"></div>
+  <div class="dial disc"  id="g-discD" title="Depart de la sequence"></div>
+</main>
+
+<footer>
+  <p class="gv-label">Gun variance</p>
+  <div class="var-row">
+    <input type="range" id="g-variance" min="0" max="30" step="1" value="8" aria-label="Gun variance">
+    <div id="g-varVal">8%</div>
+  </div>
+  <button id="g-startBtn" type="button">Start</button>
+</footer>
+
+</div>
+</section>
+
+</div><!-- /pager -->
+
+<div id="dots" aria-label="Pages">
+  <button type="button" data-page="0" aria-label="Page 1" class="active"></button>
+  <button type="button" data-page="1" aria-label="Page 2"></button>
+</div>
 
 <div id="flash"></div>
 
@@ -564,6 +653,233 @@ document.addEventListener('visibilitychange', () => {
 });
 garderEcranAllume();
 window.addEventListener('pagehide', libererEcran);
+
+
+/* ================= PAGE 2 : gun shot seul (salle de sport) =================
+   Variante autonome : pas de voix, pas de vert, seulement le cercle bleu
+   (intervalle entre deux détonations) et le disque orange fixe.
+   Réglages (bleu, variance, total) PROPRES à cette page. */
+const GSTORE_KEY = 'sprintTrainer.gym.v1';
+const G = { blue: 4.0, variance: 8, total: 0, left: 0 };
+try { Object.assign(G, JSON.parse(localStorage.getItem(GSTORE_KEY) || '{}')); } catch (e) {}
+G.blue = clamp(round1(G.blue), BLUE_MIN, BLUE_MAX);
+G.variance = clamp(Math.round(G.variance), 0, 30);
+G.total = Math.max(0, Math.round(G.total) || 0);
+G.left = G.total;
+function gSave() { try { localStorage.setItem(GSTORE_KEY, JSON.stringify(G)); } catch (e) {} }
+
+const gTrack = $('g-track'), gDialB = $('g-dialB'), gDiscD = $('g-discD');
+const gConnBD = $('g-connBD'), gConnSvg = $('g-connSvg'), gGradBD = $('g-gradBD');
+const gBhB1 = $('g-bhB1'), gBhB2 = $('g-bhB2'), gBvB = $('g-bvB'), gLabB = $('g-labB');
+const gRepCount = $('g-repCount'), gRepsBox = $('g-repsBox');
+const gResetBtn = $('g-resetBtn'), gStartBtn = $('g-startBtn');
+const gPlusBtn = $('g-plusBtn'), gMinusBtn = $('g-minusBtn');
+const gVarianceEl = $('g-variance'), gVarVal = $('g-varVal');
+
+let gRange = { minBlue: 100, maxBlue: 300 };
+
+function gLayout() {
+  const W = gTrack.clientWidth, H = gTrack.clientHeight;
+  if (!W || !H) return;
+
+  const d = clamp(W * 0.178, 54, 82);
+  dialD = d;
+  const cx = W * 0.5;
+
+  const discY = H - 6 - d / 2;                                  // disque orange fixe
+  gRange.minBlue = Math.max(d * 1.45, 80);                      // distance mini (1 s)
+  gRange.maxBlue = 0.60 * H;                                    // 20 s -> 60% de la hauteur
+  const distBlue = gRange.minBlue + (G.blue - BLUE_MIN) / (BLUE_MAX - BLUE_MIN)
+                   * (gRange.maxBlue - gRange.minBlue);
+  const blueY = discY - distBlue;
+
+  gConnSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  gConnBD.setAttribute('d', connectorPath(blueY, discY, cx, d));
+  gGradBD.setAttribute('y1', blueY); gGradBD.setAttribute('y2', discY);
+
+  const pos = (el, y) => { el.style.width = d + 'px'; el.style.height = d + 'px';
+                           el.style.left = (cx - d / 2) + 'px'; el.style.top = (y - d / 2) + 'px'; };
+  pos(gDialB, blueY); pos(gDiscD, discY);
+
+  const bx = Math.min(W - 18, cx + d / 2 + (W - cx - d / 2) * 0.55);
+  const lx = cx + d / 2 + 3;
+  const rl = Math.round(lx), rb = Math.round(bx);
+  const hline = (el, y) => { const ry = Math.round(y);
+                             el.style.left = rl + 'px'; el.style.width = Math.max(0, rb - rl + 1) + 'px';
+                             el.style.top = (ry - 1) + 'px'; el.style.display = 'block'; };
+  const vline = (el, y1, y2) => { el.style.left = (rb - 1) + 'px'; el.style.top = Math.round(y1) + 'px';
+                                  el.style.height = Math.max(0, Math.round(y2) - Math.round(y1) + 1) + 'px'; };
+  hline(gBhB1, blueY + 3); hline(gBhB2, discY);
+  vline(gBvB, blueY + 3, discY);
+  gLabB.textContent = G.blue.toFixed(1) + 's';
+  gLabB.style.left = bx + 'px'; gLabB.style.top = ((blueY + discY) / 2) + 'px';
+  gLabB.classList.toggle('max', G.blue >= BLUE_MAX);
+}
+
+/* --- Dragging du cercle bleu (page 2) --- */
+function makeDraggableG(el) {
+  let pid = null, startY = 0, startV = 0;
+  const onMove = (e) => {
+    if (e.pointerId !== pid) return;
+    const dy = e.clientY - startY;
+    const pps = (gRange.maxBlue - gRange.minBlue) / (BLUE_MAX - BLUE_MIN);
+    G.blue = clamp(round1(startV - dy / pps), BLUE_MIN, BLUE_MAX);
+    gLayout();
+    e.preventDefault();
+  };
+  const onUp = (e) => {
+    if (pid === null) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== pid) return;
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onUp);
+    pid = null;
+    gSave();
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (gRunning || pid !== null) return;
+    pid = e.pointerId; startY = e.clientY; startV = G.blue;
+    document.addEventListener('pointermove', onMove, { passive: false });
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
+    e.preventDefault();
+  });
+}
+makeDraggableG(gDialB);
+
+/* --- Séquence : gun shot répété --- */
+let gRunning = false, gTimer = null;
+function gClear() { clearTimeout(gTimer); gTimer = null; }
+
+function gRenderCount() { gRepCount.textContent = gRunning ? G.left : G.total; }
+
+function gVarianceDelay() {
+  let t = G.blue;
+  if (G.variance > 0) {
+    const f = Math.random() * (G.variance / 100);
+    t += (Math.random() < 0.5 ? -1 : 1) * t * f;
+    t = Math.max(0.1, t);
+  }
+  return t;
+}
+
+function gStart() {
+  if (gRunning) { gStopSeq(); return; }
+  if (G.total <= 0) return;
+  if (running) stopSequence();      // une seule séquence à la fois (pages 1/2)
+  gRunning = true;
+  gStartBtn.textContent = 'Stop';
+  gStartBtn.classList.add('running');
+  initAudio(); loadGunBuffer();
+  G.left = G.total;
+  gRenderCount();
+  gSchedule(G.blue * 1000);          // premier délai = temps réglé (sans variance)
+}
+
+function gSchedule(ms) {
+  gClear();
+  gTimer = setTimeout(gShot, ms);
+}
+
+function gShot() {
+  if (!gRunning) return;
+  if (G.left <= 0) { gEnd(); return; }
+  playGun();
+  flash.classList.add('on');
+  setTimeout(() => flash.classList.remove('on'), 90);
+  G.left -= 1;
+  gRenderCount();
+  gRepsBox.classList.remove('pop'); void gRepsBox.offsetWidth; gRepsBox.classList.add('pop');
+  if (G.left <= 0) { gEnd(); return; }
+  gSchedule(gVarianceDelay() * 1000);
+}
+
+/* Fin de séquence : on laisse le 0 visible un instant puis on restaure le total */
+function gEnd() {
+  gClear();
+  gRunning = false;
+  gStartBtn.textContent = 'Start';
+  gStartBtn.classList.remove('running');
+  gRepCount.textContent = '0';
+  setTimeout(() => {
+    if (!gRunning) { G.left = G.total; gRepCount.textContent = G.total; gSave(); }
+  }, 900);
+}
+
+function gStopSeq() {
+  gClear();
+  gRunning = false;
+  gStartBtn.textContent = 'Start';
+  gStartBtn.classList.remove('running');
+  G.left = G.total;
+  gRenderCount();
+  gSave();
+}
+
+gStartBtn.addEventListener('click', gStart);
+
+function gChange(delta) {
+  if (gRunning) {
+    G.left = Math.max(0, G.left + delta);
+    G.total = Math.max(0, G.total + delta);
+    if (G.left <= 0) { gEnd(); return; }
+  } else {
+    G.total = Math.max(0, G.total + delta);
+    G.left = G.total;
+  }
+  gRenderCount();
+  gSave();
+}
+gPlusBtn.addEventListener('click', () => gChange(1));
+gMinusBtn.addEventListener('click', () => gChange(-1));
+
+gResetBtn.addEventListener('click', () => {
+  gClear();
+  gRunning = false;
+  gStartBtn.textContent = 'Start';
+  gStartBtn.classList.remove('running');
+  G.left = G.total;
+  gRenderCount();
+  gSave();
+});
+
+function gSyncSliderFill() {
+  gVarianceEl.style.setProperty('--vp', (G.variance / 30 * 100) + '%');
+  gVarVal.textContent = G.variance + '%';
+  gVarVal.style.color = (G.variance >= 30) ? '#e02020' : '#111';
+}
+gVarianceEl.addEventListener('input', () => {
+  G.variance = parseInt(gVarianceEl.value, 10) || 0;
+  gSyncSliderFill(); gSave();
+});
+
+gRepCount.textContent = G.total;
+gVarianceEl.value = G.variance;
+gSyncSliderFill();
+gLayout();
+
+/* ================= Pager : 2 pages + pagination dots ================= */
+const pager = $('pager');
+const dots = Array.from(document.querySelectorAll('#dots button'));
+let curPage = 0;
+
+function setDot(i) {
+  curPage = i;
+  dots.forEach((b, k) => b.classList.toggle('active', k === i));
+}
+pager.addEventListener('scroll', () => {
+  const w = pager.clientWidth || 1;
+  const i = Math.round(pager.scrollLeft / w);
+  if (i !== curPage) setDot(i);
+}, { passive: true });
+dots.forEach((b) => b.addEventListener('click', () => {
+  pager.scrollTo({ left: parseInt(b.dataset.page, 10) * pager.clientWidth, behavior: 'smooth' });
+}));
+
+window.addEventListener('resize', gLayout);
+window.addEventListener('orientationchange', () => setTimeout(gLayout, 250));
+gLayout();
+setTimeout(gLayout, 300);
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

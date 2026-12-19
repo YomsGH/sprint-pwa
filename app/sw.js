@@ -1,5 +1,5 @@
 /* Sprint Start Trainer - service worker (offline) */
-const CACHE = 'sprint-start-v18';
+const CACHE = 'sprint-start-v19';
 const ASSETS = [
   './',
   './index.html',
