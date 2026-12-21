@@ -822,8 +822,7 @@ gStartBtn.addEventListener('click', gStart);
 
 function gChange(delta) {
   if (gRunning) {
-    G.left = Math.max(0, G.left + delta);
-    G.cfg = Math.max(0, G.cfg + delta);   // la valeur mémorisée suit la modif à la volée
+    G.left = Math.max(0, G.left + delta);   // modif à la volée : ne touche PAS à G.cfg
     G.total = G.left;
     if (G.left <= 0) { gEnd(); return; }
   } else {
@@ -841,7 +840,7 @@ gResetBtn.addEventListener('click', () => {
   gRunning = false;
   gStartBtn.textContent = 'Start';
   gStartBtn.classList.remove('running');
-  G.left = (G.cfg > 0) ? G.cfg : G.total;   // revient au total mémorisé au Start
+  G.left = G.cfg;                           // toujours la valeur mémorisée au Start
   G.total = G.left;
   gRenderCount();
   gSave();
