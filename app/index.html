@@ -660,11 +660,12 @@ window.addEventListener('pagehide', libererEcran);
    (intervalle entre deux détonations) et le disque orange fixe.
    Réglages (bleu, variance, total) PROPRES à cette page. */
 const GSTORE_KEY = 'sprintTrainer.gym.v1';
-const G = { blue: 4.0, variance: 8, total: 0, left: 0 };
+const G = { blue: 4.0, variance: 8, total: 0, left: 0, cfg: 0 };   // cfg = total mémorisé au Start
 try { Object.assign(G, JSON.parse(localStorage.getItem(GSTORE_KEY) || '{}')); } catch (e) {}
 G.blue = clamp(round1(G.blue), BLUE_MIN, BLUE_MAX);
 G.variance = clamp(Math.round(G.variance), 0, 30);
 G.total = Math.max(0, Math.round(G.total) || 0);
+G.cfg = Math.max(0, Math.round(G.cfg) || 0);
 G.left = G.total;
 function gSave() { try { localStorage.setItem(GSTORE_KEY, JSON.stringify(G)); } catch (e) {} }
 
@@ -751,7 +752,7 @@ makeDraggableG(gDialB);
 let gRunning = false, gTimer = null;
 function gClear() { clearTimeout(gTimer); gTimer = null; }
 
-function gRenderCount() { gRepCount.textContent = gRunning ? G.left : G.total; }
+function gRenderCount() { gRepCount.textContent = G.left; }
 
 function gVarianceDelay() {
   let t = G.blue;
@@ -772,6 +773,7 @@ function gStart() {
   gStartBtn.classList.add('running');
   initAudio(); loadGunBuffer();
   G.left = G.total;
+  G.cfg = G.total;                   // mémorisé : valeur à restaurer via Reset
   gRenderCount();
   gSchedule(G.blue * 1000);          // premier délai = temps réglé (sans variance)
 }
@@ -794,16 +796,15 @@ function gShot() {
   gSchedule(gVarianceDelay() * 1000);
 }
 
-/* Fin de séquence : on laisse le 0 visible un instant puis on restaure le total */
+/* Fin de séquence : le compteur reste à 0 (Reset ou +/- pour repartir) */
 function gEnd() {
   gClear();
   gRunning = false;
   gStartBtn.textContent = 'Start';
   gStartBtn.classList.remove('running');
-  gRepCount.textContent = '0';
-  setTimeout(() => {
-    if (!gRunning) { G.left = G.total; gRepCount.textContent = G.total; gSave(); }
-  }, 900);
+  G.left = 0;
+  gRenderCount();
+  gSave();
 }
 
 function gStopSeq() {
@@ -811,7 +812,8 @@ function gStopSeq() {
   gRunning = false;
   gStartBtn.textContent = 'Start';
   gStartBtn.classList.remove('running');
-  G.left = G.total;
+  G.left = G.cfg;                    // interrompu : on revient à la valeur mémorisée
+  G.total = G.cfg;
   gRenderCount();
   gSave();
 }
@@ -821,11 +823,12 @@ gStartBtn.addEventListener('click', gStart);
 function gChange(delta) {
   if (gRunning) {
     G.left = Math.max(0, G.left + delta);
-    G.total = Math.max(0, G.total + delta);
+    G.cfg = Math.max(0, G.cfg + delta);   // la valeur mémorisée suit la modif à la volée
+    G.total = G.left;
     if (G.left <= 0) { gEnd(); return; }
   } else {
-    G.total = Math.max(0, G.total + delta);
-    G.left = G.total;
+    G.left = Math.max(0, G.left + delta);
+    G.total = G.left;
   }
   gRenderCount();
   gSave();
@@ -838,7 +841,8 @@ gResetBtn.addEventListener('click', () => {
   gRunning = false;
   gStartBtn.textContent = 'Start';
   gStartBtn.classList.remove('running');
-  G.left = G.total;
+  G.left = (G.cfg > 0) ? G.cfg : G.total;   // revient au total mémorisé au Start
+  G.total = G.left;
   gRenderCount();
   gSave();
 });
